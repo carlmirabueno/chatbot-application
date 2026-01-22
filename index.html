@@ -1,0 +1,414 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ChatGPT DialogFlow Bot - Exercise 4</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', 'Oxygen', 'Ubuntu', 'Cantarell', sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 800px;
+            height: 90vh;
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 20px;
+            border-bottom: none;
+        }
+
+        .header h1 {
+            font-size: 22px;
+            margin-bottom: 5px;
+            font-weight: 600;
+        }
+
+        .header p {
+            font-size: 13px;
+            opacity: 0.9;
+            font-weight: 300;
+        }
+
+        .messages-container {
+            flex: 1;
+            overflow-y: auto;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .message {
+            display: flex;
+            animation: slideIn 0.3s ease-out;
+        }
+
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateY(10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .message.user {
+            justify-content: flex-end;
+        }
+
+        .message.bot {
+            justify-content: flex-start;
+        }
+
+        .message-bubble {
+            max-width: 70%;
+            padding: 12px 16px;
+            border-radius: 16px;
+            word-wrap: break-word;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+        }
+
+        .message.user .message-bubble {
+            background: #667eea;
+            color: white;
+            border-bottom-right-radius: 4px;
+        }
+
+        .message.bot .message-bubble {
+            background: #f0f0f0;
+            color: #333;
+            border-bottom-left-radius: 4px;
+        }
+
+        .message-meta {
+            font-size: 11px;
+            margin-top: 6px;
+            opacity: 0.7;
+            margin-left: 12px;
+        }
+
+        .message.bot .message-meta {
+            text-align: left;
+        }
+
+        .message.user .message-meta {
+            text-align: right;
+            margin-left: auto;
+            margin-right: 12px;
+        }
+
+        .loading {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            color: #999;
+            font-size: 14px;
+            font-style: italic;
+            padding: 0 16px;
+        }
+
+        .spinner {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            border: 3px solid #ddd;
+            border-radius: 50%;
+            border-top-color: #667eea;
+            animation: spin 0.8s linear infinite;
+        }
+
+        @keyframes spin {
+            to {
+                transform: rotate(360deg);
+            }
+        }
+
+        .input-container {
+            border-top: 1px solid #eee;
+            padding: 12px;
+            background: #fafafa;
+            display: flex;
+            gap: 8px;
+        }
+
+        .input-field {
+            flex: 1;
+            display: flex;
+            align-items: center;
+            background: white;
+            border: 1px solid #ddd;
+            border-radius: 24px;
+            padding: 0 16px;
+            transition: border-color 0.2s;
+        }
+
+        .input-field:focus-within {
+            border-color: #667eea;
+            outline: none;
+        }
+
+        .input-field input {
+            flex: 1;
+            border: none;
+            outline: none;
+            padding: 10px 0;
+            font-size: 15px;
+        }
+
+        .send-btn {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            background: #667eea;
+            border: none;
+            color: white;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: background 0.2s;
+            font-size: 18px;
+        }
+
+        .send-btn:hover {
+            background: #764ba2;
+        }
+
+        .send-btn:active {
+            transform: scale(0.95);
+        }
+
+        .scrollbar::-webkit-scrollbar {
+            width: 8px;
+        }
+
+        .scrollbar::-webkit-scrollbar-track {
+            background: #f1f1f1;
+        }
+
+        .scrollbar::-webkit-scrollbar-thumb {
+            background: #ccc;
+            border-radius: 4px;
+        }
+
+        .scrollbar::-webkit-scrollbar-thumb:hover {
+            background: #999;
+        }
+
+        .messages-container::-webkit-scrollbar {
+            width: 8px;
+        }
+
+        .messages-container::-webkit-scrollbar-track {
+            background: #f1f1f1;
+        }
+
+        .messages-container::-webkit-scrollbar-thumb {
+            background: #ccc;
+            border-radius: 4px;
+        }
+
+        .messages-container::-webkit-scrollbar-thumb:hover {
+            background: #999;
+        }
+
+        .intent-badge {
+            display: inline-block;
+            background: rgba(102, 126, 234, 0.1);
+            color: #667eea;
+            padding: 4px 8px;
+            border-radius: 8px;
+            font-size: 11px;
+            margin-top: 4px;
+            font-style: italic;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🤖 ChatGPT DialogFlow Bot</h1>
+            <p>Requirements & Analysis Modeling</p>
+        </div>
+
+        <div class="messages-container scrollbar" id="messagesContainer">
+            <!-- Messages will be added here -->
+        </div>
+
+        <div class="input-container">
+            <div class="input-field">
+                <input
+                    type="text"
+                    id="messageInput"
+                    placeholder="Ask about requirements analysis..."
+                    autocomplete="off"
+                />
+            </div>
+            <button class="send-btn" id="sendBtn" title="Send message">➤</button>
+        </div>
+    </div>
+
+    <script>
+        const messagesContainer = document.getElementById('messagesContainer');
+        const messageInput = document.getElementById('messageInput');
+        const sendBtn = document.getElementById('sendBtn');
+
+        let isLoading = false;
+
+        // Mock responses based on keywords
+        const responses = {
+            'requirements|analysis': 'Requirements analysis is crucial for chatbot development. We typically use techniques like use case analysis, user interviews, and acceptance criteria definition. Key activities include:\n\n• Stakeholder interviews\n• Use case modeling\n• Functional vs non-functional requirements\n• User story creation\n• Acceptance criteria definition',
+            'dialogflow|intent': 'DialogFlow is a natural language understanding platform. It helps us identify user intents and extract entities from conversations. Key features:\n\n• Intent recognition with confidence scoring\n• Entity extraction\n• Multi-turn conversation support\n• Context management\n• Integration with multiple platforms',
+            'features|feature': 'Key features of this chatbot include:\n\n✓ Real-time message display\n✓ Intent detection with confidence scoring\n✓ User vs Bot message differentiation\n✓ Auto-scrolling chat history\n✓ Loading indicators\n✓ Message metadata display\n✓ Responsive design\n✓ Material Design UI',
+            'hello|hi|hello there|hey': 'Hello! 👋 I\'m a ChatGPT DialogFlow chatbot. I\'m here to assist you with requirements analysis and modeling for software development. How can I help you today?',
+            'development|process|methodology': 'The ChatGPT development methodology includes four phases:\n\n1. **Discovery Phase**: Stakeholder interviews, market research\n2. **Analysis Phase**: MoSCoW prioritization, use case mapping\n3. **Specification Phase**: Technical specs, SLAs, security requirements\n4. **Validation Phase**: Testing, benchmarking, accessibility review',
+            'default': 'That\'s an interesting question! Based on your input, I understand you\'re asking about: "{query}". Let me provide more information.\n\nFor more specific assistance, try asking about:\n• Requirements analysis\n• DialogFlow integration\n• Chatbot features\n• Development process'
+        };
+
+        const intents = {
+            'requirements|analysis': 'Requirements.Analysis',
+            'dialogflow|intent': 'Features.Inquiry',
+            'features|feature': 'Features.Inquiry',
+            'hello|hi': 'Greeting.Welcome',
+            'development|process': 'General.Information'
+        };
+
+        function detectIntent(message) {
+            const lower = message.toLowerCase();
+            for (const [keywords, intent] of Object.entries(intents)) {
+                if (new RegExp(keywords).test(lower)) {
+                    return intent;
+                }
+            }
+            return 'General.Information';
+        }
+
+        function getResponse(message) {
+            const lower = message.toLowerCase();
+
+            for (const [keywords, response] of Object.entries(responses)) {
+                if (keywords !== 'default' && new RegExp(keywords).test(lower)) {
+                    return response;
+                }
+            }
+
+            return responses.default.replace('{query}', message);
+        }
+
+        function addMessage(text, isUser, intent = null, confidence = null) {
+            const messageDiv = document.createElement('div');
+            messageDiv.className = `message ${isUser ? 'user' : 'bot'}`;
+
+            const bubble = document.createElement('div');
+            bubble.className = 'message-bubble';
+            bubble.textContent = text;
+
+            messageDiv.appendChild(bubble);
+
+            if (!isUser && intent) {
+                const meta = document.createElement('div');
+                meta.className = 'message-meta';
+
+                const intentBadge = document.createElement('div');
+                intentBadge.className = 'intent-badge';
+                intentBadge.textContent = `Intent: ${intent} (${confidence})`;
+                meta.appendChild(intentBadge);
+
+                messageDiv.appendChild(meta);
+            }
+
+            messagesContainer.appendChild(messageDiv);
+            messagesContainer.scrollTop = messagesContainer.scrollHeight;
+        }
+
+        function showLoading() {
+            const messageDiv = document.createElement('div');
+            messageDiv.className = 'message bot';
+            messageDiv.id = 'loadingMessage';
+
+            const loading = document.createElement('div');
+            loading.className = 'loading';
+            loading.innerHTML = '<div class="spinner"></div><span>Bot is thinking...</span>';
+
+            messageDiv.appendChild(loading);
+            messagesContainer.appendChild(messageDiv);
+            messagesContainer.scrollTop = messagesContainer.scrollHeight;
+        }
+
+        function removeLoading() {
+            const loadingMessage = document.getElementById('loadingMessage');
+            if (loadingMessage) {
+                loadingMessage.remove();
+            }
+        }
+
+        async function sendMessage() {
+            const text = messageInput.value.trim();
+            if (!text || isLoading) return;
+
+            messageInput.value = '';
+            addMessage(text, true);
+
+            isLoading = true;
+            showLoading();
+
+            // Simulate API delay
+            setTimeout(() => {
+                removeLoading();
+
+                const intent = detectIntent(text);
+                const response = getResponse(text);
+                const confidence = '0.95';
+
+                addMessage(response, false, intent, confidence);
+
+                isLoading = false;
+            }, 800);
+        }
+
+        // Event listeners
+        sendBtn.addEventListener('click', sendMessage);
+        messageInput.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter' && !e.shiftKey) {
+                e.preventDefault();
+                sendMessage();
+            }
+        });
+
+        // Initialize with welcome message
+        window.addEventListener('load', () => {
+            addMessage(
+                'Welcome to ChatGPT DialogFlow Bot! 👋\n\nI\'m here to assist you with requirements analysis and modeling. Ask me about:\n\n• Requirements analysis techniques\n• DialogFlow integration\n• Chatbot features\n• System design\n• Development process\n\nType a message to get started!',
+                false,
+                'Greeting.Welcome',
+                '1.0'
+            );
+        });
+    </script>
+</body>
+</html>
